@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserves de sales — grup de recerca</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--muted:#6b7280;--accent:#0f766e;--danger:#b91c1c;--line:#e5e7eb;--blk:#ccfbf1}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#1a2129;--ink:#e6edf3;--muted:#8b98a5;--accent:#2dd4bf;--danger:#f87171;--line:#2a333d;--blk:#134e4a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{padding:18px 28px;background:var(--card);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+h1{font-size:20px;margin:0}
+main{display:grid;grid-template-columns:340px 1fr;gap:20px;padding:20px 28px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+h2{font-size:15px;margin:0 0 12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button,.btn{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;display:inline-block;text-decoration:none}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+button:hover,.btn:hover{opacity:.88}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.msg{font-size:13px;min-height:18px;margin-top:8px}
+.msg.err{color:var(--danger)} .msg.ok{color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.empty{color:var(--muted);padding:12px 0;margin:0}
+.room-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.room-item small{color:var(--muted);display:block}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{width:auto}
+.tl{border:1px solid var(--line);border-radius:8px;overflow:hidden;overflow-x:auto}
+.tl-row{display:grid;grid-template-columns:170px minmax(480px,1fr);border-bottom:1px solid var(--line)}
+.tl-row:last-child{border-bottom:none}
+.tl-name{padding:10px;font-size:14px;font-weight:600;border-right:1px solid var(--line)}
+.tl-name small{display:block;font-weight:400;color:var(--muted)}
+.tl-track{position:relative;height:50px}
+.tl-axis .tl-track{height:24px}
+.tick{position:absolute;top:4px;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+.blk{position:absolute;top:8px;bottom:8px;background:var(--blk);border-left:3px solid var(--accent);border-radius:6px;font-size:12px;padding:2px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.foot{font-size:12px;color:var(--muted);padding:0 28px 24px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reserves de sales</h1>
+  <div class="actions" style="margin:0">
+    <span id="who" style="font-size:13px;color:var(--muted)"></span>
+    <a class="btn ghost" href="/vista" target="_blank">Pantalla de sales</a>
+    <a class="btn ghost" id="btnLogin" href="/login" hidden>Inicia sessió (UPC)</a>
+    <a class="btn ghost" id="btnLogout" href="/logout" hidden>Tanca sessió</a>
+    <a class="btn ghost" id="btnExport" href="#" download="reserves-sales.json">Exporta JSON</a>
+    <label class="btn ghost" style="margin:0">Importa JSON<input type="file" id="fileImport" accept="application/json" hidden></label>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card">
+      <h2>Nova reserva</h2>
+      <form id="bform">
+        <label for="bRoom">Sala</label>
+        <select id="bRoom" required></select>
+        <label for="bDate">Data</label>
+        <input type="date" id="bDate" required>
+        <div class="row">
+          <div><label for="bStart">Inici</label><input type="time" id="bStart" required></div>
+          <div><label for="bEnd">Fi</label><input type="time" id="bEnd" required></div>
+        </div>
+        <label for="bWho">Nom de qui reserva</label>
+        <input type="text" id="bWho" maxlength="80" required>
+        <label for="bPurpose">Motiu</label>
+        <input type="text" id="bPurpose" maxlength="120">
+        <div class="actions"><button type="submit" id="bSubmit">Reserva</button><button type="button" class="ghost" id="bCancelEdit" hidden>Cancel·la edició</button></div>
+        <div class="msg" id="bMsg"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Sales</h2>
+      <div id="roomList"></div>
+      <form id="rform" style="margin-top:14px">
+        <label for="rName">Nom de la sala</label>
+        <input type="text" id="rName" maxlength="80" required>
+        <div class="row">
+          <div><label for="rCap">Capacitat</label><input type="number" id="rCap" min="1" value="4"></div>
+          <div><label for="rEquip">Equipament</label><input type="text" id="rEquip" maxlength="120"></div>
+        </div>
+        <div class="actions"><button type="submit" class="ghost">Afegeix sala</button></div>
+        <div class="msg" id="rMsg"></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">Vista del dia</h2>
+        <input type="date" id="view" aria-label="Dia a visualitzar">
+      </div>
+      <div id="timeline"></div>
+      <p class="foot" style="padding:8px 0 0">Franja de 08:00 a 21:00.</p>
+    </section>
+
+    <section class="card">
+      <h2>Reserves del dia</h2>
+      <div id="dayList"></div>
+    </section>
+  </div>
+</main>
+
+<p class="foot" id="status">Connectant amb el servidor…</p>
+
+<script>
+const KEY = 'reserves-sales-v1';
+const API = 'api/state';
+const H0 = 8, H1 = 21;
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const todayISO = () => { const t = new Date(); return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const isState = s => s && Array.isArray(s.rooms) && Array.isArray(s.bookings);
+
+let state = loadLocal();
+let inflight = 0;
+let online = false;
+let ME = null;
+let editingId = null;
+
+function loadLocal() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (isState(s)) return s;
+  } catch (e) {}
+  return { rooms: [], bookings: [] };
+}
+function cacheLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+const roomName = id => (state.rooms.find(r => r.id === id) || {}).name || '—';
+
+function flash(id, text, err) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = 'msg ' + (err ? 'err' : 'ok');
+}
+function setStatus(text) { $('status').textContent = text; }
+
+async function fetchServer() {
+  try {
+    const r = await fetch(API, { cache: 'no-store' });
+    if (r.status === 401) { location.href = '/login'; return null; }
+    if (!r.ok) throw new Error(r.status);
+    const s = await r.json();
+    return isState(s) ? s : null;
+  } catch (e) { return null; }
+}
+async function pushServer() {
+  const r = await fetch(API, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state)
+  });
+  if (r.status === 401) { location.href = '/login'; throw new Error('sessió caducada'); }
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.error || ('error ' + r.status));
+  }
+}
+function save() {
+  cacheLocal();
+  if (!online) { flash('bMsg', 'Sense servidor: els canvis només són en aquest navegador.', true); return; }
+  inflight++;
+  pushServer()
+    .then(() => setStatus('Dades desades al servidor del grup.'))
+    .catch(err => {
+      flash('bMsg', 'No s\'ha pogut desar: ' + err.message + '.', true);
+      // Es recupera l'estat del servidor per descartar el canvi rebutjat.
+      fetchServer().then(s => { if (s) { state = s; cacheLocal(); render(); } });
+    })
+    .finally(() => { inflight--; });
+}
+
+async function sync() {
+  if (inflight > 0) return;
+  const s = await fetchServer();
+  if (!s) { if (online) { online = false; setStatus('Servidor no disponible; mode local.'); } return; }
+  online = true;
+  if (JSON.stringify(s) !== JSON.stringify(state)) {
+    state = s;
+    cacheLocal();
+    render();
+  }
+  setStatus('Connectat al servidor del grup. Actualització automàtica cada 15 s.');
+}
+
+function render() {
+  const sel = $('bRoom');
+  const prev = sel.value;
+  sel.innerHTML = state.rooms.map(r => `<option value="${esc(r.id)}">${esc(r.name)} (${r.cap})</option>`).join('');
+  if (state.rooms.some(r => r.id === prev)) sel.value = prev;
+
+  $('roomList').innerHTML = state.rooms.length
+    ? state.rooms.map(r => `<div class="room-item"><div>${esc(r.name)}<small>${r.cap} places · ${esc(r.equip || '—')}</small><small><a href="/vista?sala=${esc(r.id)}" target="_blank" style="color:var(--accent)">Pantalla de la sala</a></small></div><button class="ghost danger" data-act="del-room" data-id="${esc(r.id)}">Elimina</button></div>`).join('')
+    : '<p class="empty">Encara no hi ha sales.</p>';
+
+  renderTimeline();
+  renderDay();
+}
+
+function renderTimeline() {
+  const d = $('view').value;
+  const wrap = $('timeline');
+  if (!state.rooms.length) { wrap.innerHTML = '<p class="empty">Afegeix alguna sala per veure la disponibilitat.</p>'; return; }
+  const span = (H1 - H0) * 60;
+  const pos = t => (t - H0 * 60) / span * 100;
+  let h = '<div class="tl"><div class="tl-row tl-axis"><div class="tl-name"></div><div class="tl-track">';
+  for (let x = H0; x <= H1; x++) h += `<span class="tick" style="left:${pos(x * 60)}%">${String(x).padStart(2, '0')}h</span>`;
+  h += '</div></div>';
+  for (const r of state.rooms) {
+    h += `<div class="tl-row"><div class="tl-name">${esc(r.name)}<small>${r.cap} places</small></div><div class="tl-track">`;
+    for (const b of state.bookings.filter(b => b.roomId === r.id && b.date === d)) {
+      const s = Math.max(H0 * 60, toMin(b.start)), e = Math.min(H1 * 60, toMin(b.end));
+      if (e <= s) continue;
+      h += `<div class="blk" style="left:${pos(s)}%;width:${(e - s) / span * 100}%" title="${esc(b.start + '–' + b.end + ' · ' + b.who + (b.purpose ? ' · ' + b.purpose : ''))}">${esc(b.who)}</div>`;
+    }
+    h += '</div></div>';
+  }
+  wrap.innerHTML = h + '</div>';
+}
+
+function renderDay() {
+  const d = $('view').value;
+  const list = state.bookings
+    .filter(b => b.date === d)
+    .sort((a, b) => roomName(a.roomId).localeCompare(roomName(b.roomId)) || toMin(a.start) - toMin(b.start));
+  $('dayList').innerHTML = list.length
+    ? `<table><thead><tr><th>Hora</th><th>Sala</th><th>Responsable</th><th>Motiu</th><th></th></tr></thead><tbody>` +
+      list.map(b => `<tr><td>${b.start}–${b.end}</td><td>${esc(roomName(b.roomId))}</td><td>${esc(b.who)}</td><td>${esc(b.purpose || '—')}</td><td>${b.owner === ME ? `<button class="ghost" data-act="edit-book" data-id="${esc(b.id)}">Edita</button> <button class="ghost danger" data-act="del-book" data-id="${esc(b.id)}">Cancel·la</button>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('') +
+      '</tbody></table>'
+    : '<p class="empty">Cap reserva per a aquest dia.</p>';
+}
+
+$('bform').addEventListener('submit', e => {
+  e.preventDefault();
+  const b = {
+    roomId: $('bRoom').value, date: $('bDate').value,
+    start: $('bStart').value, end: $('bEnd').value,
+    who: $('bWho').value.trim(), purpose: $('bPurpose').value.trim()
+  };
+  if (!state.rooms.length || !b.roomId || !b.date || !b.start || !b.end || !b.who)
+    return flash('bMsg', 'Omple sala, data, hores i responsable.', true);
+  if (toMin(b.end) <= toMin(b.start))
+    return flash('bMsg', 'L\'hora de fi ha de ser posterior a l\'hora d\'inici.', true);
+  const c = state.bookings.find(x => x.id !== editingId && x.roomId === b.roomId && x.date === b.date &&
+    toMin(x.start) < toMin(b.end) && toMin(b.start) < toMin(x.end));
+  if (c)
+    return flash('bMsg', `Conflicte: ${roomName(b.roomId)} ja està reservada de ${c.start} a ${c.end} (${c.who}).`, true);
+  if (editingId) {
+    const old = state.bookings.find(x => x.id === editingId);
+    if (!old || old.owner !== ME) { stopEdit(); return flash('bMsg', 'Només pots modificar les teves reserves.', true); }
+    Object.assign(old, b);
+    stopEdit();
+    flash('bMsg', 'Reserva modificada.', false);
+  } else {
+    state.bookings.push({ id: uid(), ...b, owner: ME });
+    $('bPurpose').value = '';
+    flash('bMsg', 'Reserva desada.', false);
+  }
+  $('view').value = b.date;
+  save();
+  render();
+});
+
+$('rform').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('rName').value.trim();
+  const cap = parseInt($('rCap').value, 10);
+  if (!name) return flash('rMsg', 'Cal un nom per a la sala.', true);
+  if (!(cap > 0)) return flash('rMsg', 'La capacitat ha de ser un número positiu.', true);
+  state.rooms.push({ id: uid(), name, cap, equip: $('rEquip').value.trim() });
+  e.target.reset(); $('rCap').value = 4;
+  save();
+  flash('rMsg', 'Sala afegida.', false);
+  render();
+});
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const id = t.dataset.id;
+  if (t.dataset.act === 'del-room') {
+    if (!window.confirm('Eliminar la sala i totes les seves reserves?')) return;
+    state.rooms = state.rooms.filter(r => r.id !== id);
+    state.bookings = state.bookings.filter(b => b.roomId !== id);
+  } else if (t.dataset.act === 'del-book') {
+    if (!state.bookings.some(b => b.id === id && b.owner === ME)) return;
+    state.bookings = state.bookings.filter(b => b.id !== id);
+  } else if (t.dataset.act === 'edit-book') {
+    return startEdit(id);
+  } else return;
+  save(); render();
+});
+
+$('bCancelEdit').addEventListener('click', () => { stopEdit(); flash('bMsg', '', false); });
+$('view').addEventListener('change', render);
+$('bDate').addEventListener('change', e => { $('view').value = e.target.value; render(); });
+
+$('btnExport').addEventListener('click', e => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  e.currentTarget.href = URL.createObjectURL(blob);
+});
+
+$('fileImport').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const s = JSON.parse(reader.result);
+      if (!isState(s)) throw new Error('format');
+      state = s; save(); render();
+      flash('bMsg', 'Dades importades.', false);
+    } catch (err) {
+      flash('bMsg', 'El fitxer no té el format correcte.', true);
+    }
+  };
+  reader.readAsText(f);
+  e.target.value = '';
+});
+
+const today = todayISO();
+$('bDate').value = today;
+$('view').value = today;
+render();
+
+function startEdit(id) {
+  const b = state.bookings.find(x => x.id === id);
+  if (!b || b.owner !== ME) return;
+  editingId = id;
+  $('bRoom').value = b.roomId;
+  $('bDate').value = b.date;
+  $('bStart').value = b.start;
+  $('bEnd').value = b.end;
+  $('bPurpose').value = b.purpose || '';
+  $('bSubmit').textContent = 'Desa canvis';
+  $('bCancelEdit').hidden = false;
+  flash('bMsg', 'Editant la teva reserva.', false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function stopEdit() {
+  editingId = null;
+  $('bSubmit').textContent = 'Reserva';
+  $('bCancelEdit').hidden = true;
+  $('bPurpose').value = '';
+}
+
+async function initAuth() {
+  try {
+    const r = await fetch('api/me', { cache: 'no-store' });
+    const me = r.ok ? await r.json() : {};
+    if (me.user) {
+      ME = me.user;
+      $('who').textContent = 'Sessió: ' + me.user;
+      $('bWho').value = me.user;
+      $('bWho').readOnly = true;
+      $('btnLogout').hidden = false;
+      return true;
+    }
+  } catch (e) {}
+  $('btnLogin').hidden = false;
+  $('bWho').placeholder = 'Inicia sessió per reservar';
+  return false;
+}
+
+initAuth().then(logged => {
+  if (!logged) { setStatus('Cal iniciar sessió amb les credencials UPC.'); render(); return; }
+  return fetchServer().then(s => {
+    if (s) { online = true; state = s; cacheLocal(); setStatus('Connectat amb sessió UPC. Actualització automàtica cada 15 s.'); }
+    else { setStatus('No s\'han pogut carregar les reserves del servidor.'); }
+    render();
+  });
+});
+setInterval(sync, 15000);
+</script>
+</body>
+</html>
