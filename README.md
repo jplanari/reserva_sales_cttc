@@ -1,15 +1,18 @@
-# Reserves de sales
+# Reserves de sales (versió sense login UPC)
 
-Sistema de reserves de sales per a un grup de recerca.
+Sistema de reserves de sales per a un grup de recerca. Aquesta branca no requereix identificació: cada reserva porta el nom de qui la fa, i qualsevol persona de la xarxa pot editar o cancel·lar reserves.
 
-- `server.py`: servidor (biblioteca estàndard de Python 3.8+). Gestió amb login UPC (CAS) i pantalla de disponibilitat sense login.
-- `index.html`: gestió de reserves (requereix sessió).
-- `vista.html`: pantalla de disponibilitat (`/vista` i `/vista?sala=ID`).
+- `server.py`: servidor (biblioteca estàndard de Python 3.8+).
+- `index.html`: gestió de reserves.
+- `vista.html`: pantalla de disponibilitat (`/vista` i `/vista?sala=ID`), sense noms.
 
 ## Execució
 
 ```bash
-PUBLIC_URL=http://IP_DEL_SERVIDOR:8080 python3 server.py
+python3 server.py                 # http://0.0.0.0:8080
+PORT=9000 python3 server.py
 ```
 
-`PUBLIC_URL` ha de coincidir amb la URL registrada al CAS de la UPC. Les dades es guarden a `reserves-data.json`, que no es versiona.
+Les dades es guarden a `reserves-data.json`, que no es versiona.
+
+**Atenció:** sense autenticació, qualsevol persona amb accés a la xarxa pot modificar les dades. Cal limitar l'accés al servidor des de la xarxa.
